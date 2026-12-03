@@ -10,7 +10,7 @@ export default function ProtectedRoute({ requiredRole }) {
   }
 
   if (requiredRole && user?.role !== requiredRole && user?.role !== 'ADMIN') {
-    return <Navigate to="/map" replace />
+    return <Navigate to={user?.role === 'OPERATOR' ? '/dashboard/operator' : '/map'} replace />
   }
 
   return (

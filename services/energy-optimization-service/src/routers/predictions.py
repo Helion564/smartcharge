@@ -68,7 +68,7 @@ def get_peak_hours(station_id: str):
 
 
 @router.get("/recommendations", response_model=ChargingRecommendation)
-def get_recommendations(lat: float = 19.0760, lng: 72.8777):
+def get_recommendations(lat: float = 19.0760, lng: float = 72.8777):
     stations = [
         StationRecommendation(
             station_id="a1111111-1111-1111-1111-111111111101",

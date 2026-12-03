@@ -18,10 +18,15 @@ export default function Navbar() {
 
   const navLinks = [
     { label: 'Map', path: '/map', icon: MapPin },
-    { label: 'Bookings', path: '/bookings', icon: Calendar },
-    { label: 'Sessions', path: '/sessions', icon: Clock },
-    { label: 'Wallet', path: '/wallet', icon: CreditCard },
   ]
+
+  if (user?.role !== 'OPERATOR') {
+    navLinks.push(
+      { label: 'Bookings', path: '/bookings', icon: Calendar },
+      { label: 'Sessions', path: '/sessions', icon: Clock },
+      { label: 'Wallet', path: '/wallet', icon: CreditCard }
+    )
+  }
 
   if (user?.role === 'OPERATOR') {
     navLinks.push({ label: 'Station Hub', path: '/dashboard/operator', icon: Zap })

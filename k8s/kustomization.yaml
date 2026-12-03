@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: smartcharge
+
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 02-secret.yaml
+  - 03-pv-pvc.yaml
+  - databases/user-db.yaml
+  - databases/station-db.yaml
+  - databases/booking-db.yaml
+  - databases/session-db.yaml
+  - databases/payment-db.yaml
+  - databases/notification-db.yaml
+  - middleware/redis.yaml
+  - middleware/zookeeper.yaml
+  - middleware/kafka.yaml
+  - infrastructure/eureka-server.yaml
+  - infrastructure/api-gateway.yaml
+  - services/user-service.yaml
+  - services/station-service.yaml
+  - services/booking-service.yaml
+  - services/charging-session-service.yaml
+  - services/payment-service.yaml
+  - services/notification-service.yaml
+  - services/energy-optimization-service.yaml
+  - frontend/frontend.yaml

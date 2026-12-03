@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smartcharge
+  labels:
+    app.kubernetes.io/name: smartcharge
+    app.kubernetes.io/part-of: smartcharge-platform

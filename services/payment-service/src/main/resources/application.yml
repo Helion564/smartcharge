@@ -6,9 +6,9 @@ spring:
     name: payment-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/payment-db
-    username: ${DB_USERNAME:smartcharge}
-    password: ${DB_PASSWORD:smartcharge123}
+    url: jdbc:postgresql://${DB_HOST:payment-db}:${DB_PORT:5432}/${DB_NAME:payment_db}
+    username: ${DB_USERNAME:${POSTGRES_USER:smartcharge}}
+    password: ${DB_PASSWORD:${POSTGRES_PASSWORD:smartcharge123}}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
@@ -49,7 +49,7 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+      defaultZone: ${EUREKA_SERVER_URL:${EUREKA_URI:http://localhost:8761/eureka/}}
     fetch-registry: true
     register-with-eureka: true
   instance:

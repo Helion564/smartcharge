@@ -14,6 +14,7 @@ volumes:
   booking-db-data:
   session-db-data:
   payment-db-data:
+  notification-db-data:
   redis-data:
   prometheus-data:
   grafana-data:
@@ -192,6 +193,26 @@ services:
       - smartcharge-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d payment_db"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  notification-db:
+    image: postgres:16-alpine
+    container_name: smartcharge-notification-db
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: notification_db
+    ports:
+      - "5438:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    networks:
+      - smartcharge-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d notification_db"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -383,6 +404,8 @@ services:
     ports:
       - "8086:8086"
     depends_on:
+      notification-db:
+        condition: service_healthy
       eureka-server:
         condition: service_healthy
       kafka:

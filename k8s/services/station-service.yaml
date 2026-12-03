@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: station-service
+  namespace: smartcharge
+  labels:
+    app: station-service
+    tier: service
+spec:
+  ports:
+    - port: 8082
+      targetPort: 8082
+      name: http
+  selector:
+    app: station-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: station-service
+  namespace: smartcharge
+  labels:
+    app: station-service
+    tier: service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: station-service
+  template:
+    metadata:
+      labels:
+        app: station-service
+        tier: service
+    spec:
+      containers:
+        - name: station-service
+          image: smartcharge-station-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+              name: http
+          env:
+            - name: DB_HOST
+              value: "station-db"
+            - name: DB_NAME
+              value: "station_db"
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smartcharge-secret
+                  key: POSTGRES_PASSWORD
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: REDIS_HOST
+            - name: REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: REDIS_PORT
+            - name: EUREKA_SERVER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: EUREKA_SERVER_URL
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+            - name: OCM_API_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: OCM_API_KEY
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 70
+            periodSeconds: 15
+            timeoutSeconds: 5

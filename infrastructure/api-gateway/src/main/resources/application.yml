@@ -52,7 +52,7 @@ spring:
 
         # ── Energy Optimization Service ───────────
         - id: energy-service
-          uri: lb://energy-optimization-service
+          uri: ${ENERGY_SERVICE_URL:http://energy-optimization-service:8087}
           predicates:
             - Path=/api/v1/energy/**
 

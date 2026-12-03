@@ -246,8 +246,8 @@ public class PaymentService {
         List<WalletTransaction> txs = walletTransactionRepository
                 .findByWalletIdOrderByCreatedAtDesc(wallet.getId(), PageRequest.of(0, 10));
 
-        List<WalletResponse.TransactionSummary> summaries = txs.stream()
-                .map(t -> WalletResponse.TransactionSummary.builder()
+        List<WalletResponse.WalletTransactionResponse> summaries = txs.stream()
+                .map(t -> WalletResponse.WalletTransactionResponse.builder()
                         .id(t.getId())
                         .amount(t.getAmount())
                         .type(t.getType())

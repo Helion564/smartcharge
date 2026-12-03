@@ -18,7 +18,7 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      const data = await authApi.login({ email, password })
+      const data = await authApi.login({ email: email.trim(), password: password.trim() })
       login(
         {
           id: data.user_id,
@@ -29,9 +29,16 @@ export default function LoginPage() {
         },
         data.access_token
       )
-      navigate('/map')
+      if (data.role === 'OPERATOR') {
+        navigate('/dashboard/operator')
+      } else if (data.role === 'ADMIN') {
+        navigate('/dashboard/admin')
+      } else {
+        navigate('/map')
+      }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid email or password.')
+      const resData = err.response?.data
+      setError(resData?.detail || resData?.message || 'Invalid email or password.')
     } finally {
       setLoading(false)
     }
@@ -80,6 +87,36 @@ export default function LoginPage() {
             <Button type="submit" loading={loading} className="w-full">
               Sign In
             </Button>
+
+            <div className="pt-2 border-t border-slate-100">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2">
+                Quick Demo Credentials
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('driver@smartcharge.in')
+                    setPassword('SmartCharge@123')
+                    setError('')
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Fill Driver
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('operator@smartcharge.in')
+                    setPassword('SmartCharge@123')
+                    setError('')
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                >
+                  Fill Operator
+                </button>
+              </div>
+            </div>
           </form>
 
           <div className="mt-6 text-center text-xs text-slate-500">

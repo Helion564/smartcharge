@@ -206,7 +206,7 @@ public class BookingService {
             resp.setStationName(info.getStationName());
             resp.setStationAddress(info.getStationAddress());
             resp.setConnectorType(info.getConnectorType());
-            resp.setConnectorMaxPowerKw(info.getPowerKw());
+            resp.setConnectorMaxPowerKw(info.getMaxPowerKw());
         }
 
         return resp;

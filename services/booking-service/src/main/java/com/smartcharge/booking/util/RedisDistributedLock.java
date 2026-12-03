@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Distributed locking utility backed by Redis.
@@ -22,6 +23,7 @@ import java.util.UUID;
 public class RedisDistributedLock {
 
     private final StringRedisTemplate stringRedisTemplate;
+    private final ConcurrentHashMap<String, String> localFallbackLocks = new ConcurrentHashMap<>();
 
     private static final String LOCK_PREFIX = "lock:connector:";
 
@@ -35,14 +37,20 @@ public class RedisDistributedLock {
     public String tryAcquireLock(String connectorId, long ttlSeconds) {
         String lockKey = LOCK_PREFIX + connectorId;
         String token = UUID.randomUUID().toString();
-        Boolean acquired = stringRedisTemplate.opsForValue()
-                .setIfAbsent(lockKey, token, Duration.ofSeconds(ttlSeconds));
-        if (Boolean.TRUE.equals(acquired)) {
-            log.debug("Acquired Redis lock for connector: {} with token: {}", connectorId, token);
-            return token;
+        try {
+            Boolean acquired = stringRedisTemplate.opsForValue()
+                    .setIfAbsent(lockKey, token, Duration.ofSeconds(ttlSeconds));
+            if (Boolean.TRUE.equals(acquired)) {
+                log.debug("Acquired Redis lock for connector: {} with token: {}", connectorId, token);
+                return token;
+            }
+            log.debug("Failed to acquire Redis lock for connector: {}", connectorId);
+            return null;
+        } catch (Exception ex) {
+            log.warn("Redis unavailable for lock ({}); falling back to in-memory lock", ex.getMessage());
+            String existing = localFallbackLocks.putIfAbsent(lockKey, token);
+            return existing == null ? token : null;
         }
-        log.debug("Failed to acquire Redis lock for connector: {}", connectorId);
-        return null;
     }
 
     /**
@@ -55,14 +63,18 @@ public class RedisDistributedLock {
      */
     public boolean releaseLock(String connectorId, String token) {
         String lockKey = LOCK_PREFIX + connectorId;
-        String storedToken = stringRedisTemplate.opsForValue().get(lockKey);
-        if (token != null && token.equals(storedToken)) {
-            Boolean deleted = stringRedisTemplate.delete(lockKey);
-            log.debug("Released Redis lock for connector: {}", connectorId);
-            return Boolean.TRUE.equals(deleted);
+        try {
+            String storedToken = stringRedisTemplate.opsForValue().get(lockKey);
+            if (token != null && token.equals(storedToken)) {
+                Boolean deleted = stringRedisTemplate.delete(lockKey);
+                log.debug("Released Redis lock for connector: {}", connectorId);
+                return Boolean.TRUE.equals(deleted);
+            }
+            log.warn("Could not release lock for connector: {} — token mismatch or lock expired", connectorId);
+            return false;
+        } catch (Exception ex) {
+            return token != null && localFallbackLocks.remove(lockKey, token);
         }
-        log.warn("Could not release lock for connector: {} — token mismatch or lock expired", connectorId);
-        return false;
     }
 
     /**

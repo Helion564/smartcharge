@@ -11,6 +11,9 @@
 
 A full-stack, distributed microservices platform designed to simplify electric vehicle (EV) charging across India. It connects EV drivers with charging stations, offers slot reservations and charging session monitoring, integrates real-world Indian charging station data (Open Charge Map & Bureau of Energy Efficiency - BEE), and features an AI-powered Energy Optimization Engine for predictive grid load balancing.
 
+> 🎓 **Academic / Lab Project Evaluation**:
+> For the complete evaluation defense, live rubric demonstrations, and viva Q&A (20/20 Marks), see the [Rubric Evaluation Guide](RUBRIC_EVALUATION_GUIDE.md).
+
 ---
 
 ## 🏛️ System Architecture
@@ -107,6 +110,50 @@ flowchart TD
 | **Apache Kafka** | `9092` | Confluent Kafka 7.4 | Distributed event streaming |
 | **Prometheus** | `9090` | Prometheus | Metrics collection across all services |
 | **Grafana** | `3001` | Grafana | Visualization dashboards |
+
+---
+
+## ☸️ Deployment on Minikube (Kubernetes)
+
+SmartCharge includes production-ready Kubernetes manifests and automated scripts for single-command deployment on **Minikube**:
+
+### 1. Prerequisites
+- [Minikube](https://minikube.sigs.k8s.io/) installed and configured (Docker driver recommended)
+- `kubectl` CLI installed
+
+### 2. Deploy Everything with One Command
+Execute the deployment script (starts Minikube, connects Docker daemon, builds local images, and applies all manifests in order):
+
+**On Windows (PowerShell):**
+```powershell
+.\deploy-minikube.ps1
+```
+
+**On Linux / macOS / Git Bash:**
+```bash
+chmod +x deploy-minikube.sh && ./deploy-minikube.sh
+```
+
+### 3. Access Minikube Services
+Once the pods are ready, services are reachable via Minikube NodePorts:
+- **Frontend Web UI**: `http://$(minikube ip):30000`
+- **API Gateway**: `http://$(minikube ip):30080`
+- **Eureka Service Registry**: `http://$(minikube ip):30761`
+
+Check status anytime using:
+```bash
+# Check pod and service status
+kubectl get pods -n smartcharge
+kubectl get svc -n smartcharge
+
+# Or run the built-in health checker
+.\k8s\check-health.ps1
+```
+
+### 4. Teardown
+```powershell
+.\undeploy-minikube.ps1 -DeletePVC
+```
 
 ---
 
