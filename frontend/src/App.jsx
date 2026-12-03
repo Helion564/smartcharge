@@ -31,13 +31,17 @@ export default function App() {
 
       {/* Protected – any authenticated user */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/map"                       element={<MapPage />} />
-        <Route path="/stations/:stationId"       element={<StationDetailPage />} />
-        <Route path="/bookings"                  element={<BookingsPage />} />
-        <Route path="/bookings/:bookingId"       element={<BookingDetailPage />} />
-        <Route path="/sessions"                  element={<SessionsPage />} />
-        <Route path="/wallet"                    element={<WalletPage />} />
-        <Route path="/profile"                   element={<ProfilePage />} />
+        <Route path="/map"                 element={<MapPage />} />
+        <Route path="/stations/:stationId" element={<StationDetailPage />} />
+        <Route path="/profile"             element={<ProfilePage />} />
+      </Route>
+
+      {/* Protected – EV_OWNER (Driver) role */}
+      <Route element={<ProtectedRoute requiredRole="EV_OWNER" />}>
+        <Route path="/bookings"            element={<BookingsPage />} />
+        <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
+        <Route path="/sessions"            element={<SessionsPage />} />
+        <Route path="/wallet"              element={<WalletPage />} />
       </Route>
 
       {/* Protected – OPERATOR role */}

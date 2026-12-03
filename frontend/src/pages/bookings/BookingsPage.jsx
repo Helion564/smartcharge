@@ -1,38 +1,30 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { Calendar, Clock, MapPin, Zap, CheckCircle2, XCircle } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Calendar, Clock, Zap, Play, Eye } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { bookingApi } from '../../api/bookingApi'
+import { sessionApi } from '../../api/sessionApi'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import { Button, Badge, LoadingSpinner } from '../../components/ui'
 
 export default function BookingsPage() {
+  const navigate = useNavigate()
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
+  const [actionId, setActionId] = useState(null)
 
   useEffect(() => {
     loadBookings()
   }, [])
 
   const loadBookings = async () => {
+    setLoading(true)
     try {
       const res = await bookingApi.getMyBookings()
       setBookings(res.content || res || [])
     } catch (err) {
-      // Mock fallback
-      setBookings([
-        {
-          id: 'b1111111-1111-1111-1111-111111111101',
-          stationId: 'a1111111-1111-1111-1111-111111111101',
-          stationName: 'Tata Power EZ Charge - BKC Hub',
-          connectorType: 'CCS',
-          startTime: new Date().toISOString(),
-          endTime: new Date(Date.now() + 3600000).toISOString(),
-          status: 'CONFIRMED',
-          estimatedCost: 412.50,
-          vehicleModel: 'Tata Nexon EV',
-          vehicleRegistration: 'MH02-DW-1234',
-        }
-      ])
+      toast.error(err.response?.data?.detail || 'Failed to load bookings.')
+      setBookings([])
     } finally {
       setLoading(false)
     }
@@ -40,11 +32,35 @@ export default function BookingsPage() {
 
   const handleCancel = async (bookingId) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return
+    setActionId(bookingId)
     try {
       await bookingApi.cancelBooking(bookingId, 'User cancelled')
-      loadBookings()
+      toast.success('Booking cancelled.')
+      await loadBookings()
     } catch (err) {
-      alert('Failed to cancel booking.')
+      toast.error(err.response?.data?.detail || err.response?.data?.message || 'Failed to cancel booking.')
+    } finally {
+      setActionId(null)
+    }
+  }
+
+  const handleStartCharging = async (b) => {
+    setActionId(b.id)
+    try {
+      await sessionApi.startSession({
+        stationId: b.stationId,
+        connectorId: b.connectorId,
+        bookingId: b.id,
+        pricePerKwh: b.pricePerKwh || 15.0,
+        vehicleModel: b.vehicleModel,
+        vehicleRegistration: b.vehicleRegistration,
+      })
+      toast.success('Charging session started!')
+      navigate('/sessions')
+    } catch (err) {
+      toast.error(err.response?.data?.detail || err.response?.data?.message || 'Could not start charging session.')
+    } finally {
+      setActionId(null)
     }
   }
 
@@ -63,10 +79,15 @@ export default function BookingsPage() {
       {loading ? (
         <LoadingSpinner size="lg" />
       ) : bookings.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border border-slate-200">
-          <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+        <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 space-y-3">
+          <Calendar className="w-12 h-12 text-slate-300 mx-auto" />
           <h3 className="text-base font-bold text-slate-700">No active reservations</h3>
-          <p className="text-xs text-slate-500 mt-1">Discover stations on the map to reserve a fast-charging slot.</p>
+          <p className="text-xs text-slate-500">Discover stations on the map to reserve a fast-charging slot.</p>
+          <div className="pt-2">
+            <Link to="/map">
+              <Button size="sm">Explore Stations</Button>
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -77,10 +98,10 @@ export default function BookingsPage() {
             >
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <Badge variant={b.status === 'CONFIRMED' ? 'success' : 'neutral'}>
+                  <Badge variant={b.status === 'CONFIRMED' ? 'success' : b.status === 'CANCELLED' ? 'danger' : 'neutral'}>
                     {b.status}
                   </Badge>
-                  <span className="text-xs font-semibold text-slate-500">ID: {b.id.slice(0, 8)}</span>
+                  <span className="text-xs font-semibold text-slate-500">ID: {String(b.id).slice(0, 8)}</span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">{b.stationName || 'EV Charging Station'}</h3>
                 <div className="flex flex-wrap gap-4 mt-2 text-xs text-slate-500">
@@ -90,21 +111,41 @@ export default function BookingsPage() {
                   </span>
                   <span className="flex items-center gap-1">
                     <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                    {b.connectorType || 'Fast DC'} • {b.vehicleModel}
+                    {b.connectorType || 'Fast DC'} • {b.vehicleModel} ({b.vehicleRegistration})
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="text-right">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="text-right mr-2">
                   <div className="text-xs text-slate-400 font-semibold uppercase">Estimated Cost</div>
                   <div className="text-lg font-black text-slate-900">{formatCurrency(b.estimatedCost)}</div>
                 </div>
 
-                {b.status === 'CONFIRMED' && (
-                  <Button variant="danger" size="sm" onClick={() => handleCancel(b.id)}>
-                    Cancel
+                <Link to={`/bookings/${b.id}`}>
+                  <Button variant="outline" size="sm">
+                    <Eye className="w-3.5 h-3.5 mr-1" /> Pass
                   </Button>
+                </Link>
+
+                {b.status === 'CONFIRMED' && (
+                  <>
+                    <Button
+                      size="sm"
+                      loading={actionId === b.id}
+                      onClick={() => handleStartCharging(b)}
+                    >
+                      <Play className="w-3.5 h-3.5 mr-1" /> Start Charging
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      loading={actionId === b.id}
+                      onClick={() => handleCancel(b.id)}
+                    >
+                      Cancel
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -114,4 +155,3 @@ export default function BookingsPage() {
     </div>
   )
 }
-

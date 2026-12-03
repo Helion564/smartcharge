@@ -1,16 +1,24 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar, Clock, Zap, IndianRupee, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { bookingApi } from '../../../api/bookingApi'
 import { formatCurrency } from '../../../utils/formatters'
 import { Button, Input, Modal } from '../../../components/ui'
 
+function toLocalIsoString(date) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  )
+}
+
 export default function BookingModal({ isOpen, onClose, station, connector }) {
   const navigate = useNavigate()
   const [startTime, setStartTime] = useState(() => {
-    const d = new Date()
-    d.setMinutes(d.getMinutes() + 15)
-    return d.toISOString().slice(0, 16)
+    const d = new Date(Date.now() + 15 * 60 * 1000)
+    return toLocalIsoString(d).slice(0, 16)
   })
   const [durationHours, setDurationHours] = useState(1.0)
   const [estimatedEnergyKwh, setEstimatedEnergyKwh] = useState(25.0)
@@ -22,7 +30,7 @@ export default function BookingModal({ isOpen, onClose, station, connector }) {
   if (!connector) return null
 
   const pricePerKwh = connector.pricePerKwh || 16.5
-  const estimatedCost = estimatedEnergyKwh * pricePerKwh
+  const estimatedCost = Number(estimatedEnergyKwh) * pricePerKwh
 
   const handleBooking = async (e) => {
     e.preventDefault()
@@ -36,16 +44,19 @@ export default function BookingModal({ isOpen, onClose, station, connector }) {
       await bookingApi.createBooking({
         stationId: station.id,
         connectorId: connector.id,
-        startTime: start.toISOString().slice(0, 19),
-        endTime: end.toISOString().slice(0, 19),
+        startTime: toLocalIsoString(start),
+        endTime: toLocalIsoString(end),
         estimatedEnergyKwh: Number(estimatedEnergyKwh),
-        vehicleModel,
-        vehicleRegistration,
+        vehicleModel: vehicleModel.trim(),
+        vehicleRegistration: vehicleRegistration.trim().toUpperCase().replace(/\s+/g, ''),
       })
+      toast.success('Charging slot reserved!')
       onClose()
       navigate('/bookings')
     } catch (err) {
-      setError(err.response?.data?.message || 'Slot reservation failed. Please choose another time.')
+      const resData = err.response?.data
+      const fieldErrors = resData?.errors ? Object.values(resData.errors).join(' ') : ''
+      setError(fieldErrors || resData?.detail || resData?.message || 'Slot reservation failed. Please choose another time.')
     } finally {
       setLoading(false)
     }
@@ -123,6 +134,7 @@ export default function BookingModal({ isOpen, onClose, station, connector }) {
           <Input
             label="Registration No."
             required
+            placeholder="MH02-DW-1234"
             value={vehicleRegistration}
             onChange={(e) => setVehicleRegistration(e.target.value)}
           />
@@ -141,4 +153,3 @@ export default function BookingModal({ isOpen, onClose, station, connector }) {
     </Modal>
   )
 }
-

@@ -238,6 +238,25 @@ public class StationService {
         return mapToConnectorResponse(updated);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getConnectorInfo(UUID stationId, UUID connectorId) {
+        ChargingStation station = stationRepository.findById(stationId)
+                .orElseThrow(() -> new StationNotFoundException("Station not found: " + stationId));
+        Connector connector = connectorRepository.findById(connectorId)
+                .orElseThrow(() -> new RuntimeException("Connector not found: " + connectorId));
+
+        java.util.Map<String, Object> info = new java.util.HashMap<>();
+        info.put("stationId", station.getId().toString());
+        info.put("stationName", station.getName());
+        info.put("stationAddress", station.getAddressLine1() + ", " + station.getCity());
+        info.put("connectorId", connector.getId().toString());
+        info.put("connectorType", connector.getConnectorType().name());
+        info.put("maxPowerKw", connector.getPowerKw());
+        info.put("pricePerKwh", connector.getPricePerKwh());
+        info.put("status", connector.getStatus().name());
+        return info;
+    }
+
     private StationResponse mapToResponse(ChargingStation station, Double distance) {
         List<ConnectorResponse> connectorResponses = station.getConnectors().stream()
                 .map(this::mapToConnectorResponse)

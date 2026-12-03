@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Wallet, PlusCircle, ArrowUpRight, ArrowDownLeft, ShieldCheck } from 'lucide-react'
+import { Wallet, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { paymentApi } from '../../api/paymentApi'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import { Button, Input, LoadingSpinner } from '../../components/ui'
@@ -19,28 +20,7 @@ export default function WalletPage() {
       const data = await paymentApi.getWallet()
       setWallet(data)
     } catch (err) {
-      // Mock fallback
-      setWallet({
-        balance: 750.00,
-        totalCharged: 1250.00,
-        totalRefunded: 0.00,
-        recentTransactions: [
-          {
-            id: 'tx-1',
-            amount: 500.00,
-            type: 'CREDIT',
-            description: 'UPI Top-up',
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-          },
-          {
-            id: 'tx-2',
-            amount: 412.50,
-            type: 'DEBIT',
-            description: 'Charging Session Payment - BKC Hub',
-            createdAt: new Date(Date.now() - 43200000).toISOString(),
-          }
-        ]
-      })
+      toast.error(err.response?.data?.detail || 'Failed to load wallet balance.')
     } finally {
       setLoading(false)
     }
@@ -48,26 +28,18 @@ export default function WalletPage() {
 
   const handleTopup = async (e) => {
     e.preventDefault()
+    const amountNum = Number(topupAmount)
+    if (!amountNum || amountNum < 50) {
+      toast.error('Minimum top-up amount is ₹50.')
+      return
+    }
     setSubmitting(true)
     try {
-      await paymentApi.topupWallet(Number(topupAmount), 'UPI')
-      loadWallet()
+      const updated = await paymentApi.topupWallet(amountNum, 'UPI')
+      setWallet(updated)
+      toast.success(`Added ${formatCurrency(amountNum)} to SmartCharge Wallet!`)
     } catch (err) {
-      // Simulated topup success in demo mode
-      setWallet((prev) => ({
-        ...prev,
-        balance: (prev?.balance || 0) + Number(topupAmount),
-        recentTransactions: [
-          {
-            id: `tx-${Date.now()}`,
-            amount: Number(topupAmount),
-            type: 'CREDIT',
-            description: 'Instant UPI Top-up (FastPay)',
-            createdAt: new Date().toISOString(),
-          },
-          ...(prev?.recentTransactions || [])
-        ]
-      }))
+      toast.error(err.response?.data?.detail || err.response?.data?.message || 'Wallet top-up failed.')
     } finally {
       setSubmitting(false)
     }
@@ -83,7 +55,6 @@ export default function WalletPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {/* Wallet Balance Card */}
         <div className="md:col-span-2 p-8 bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 rounded-3xl text-white shadow-xl shadow-emerald-900/20 relative overflow-hidden flex flex-col justify-between">
           <div className="absolute right-0 bottom-0 translate-x-8 translate-y-8 opacity-10">
             <Wallet className="w-64 h-64" />
@@ -102,12 +73,11 @@ export default function WalletPage() {
           </div>
 
           <div className="mt-8 pt-4 border-t border-emerald-600/40 flex items-center justify-between text-xs text-emerald-200">
-            <span>Linked to SmartCharge FastPass</span>
-            <span>Zero payment delay at chargers</span>
+            <span>Total Charged: {formatCurrency(wallet?.totalCharged || 0)}</span>
+            <span>Total Refunded: {formatCurrency(wallet?.totalRefunded || 0)}</span>
           </div>
         </div>
 
-        {/* Top-up Box */}
         <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
           <h3 className="font-bold text-slate-900 text-sm mb-3">Add Funds</h3>
           <form onSubmit={handleTopup} className="space-y-3">
@@ -144,33 +114,34 @@ export default function WalletPage() {
         </div>
       </div>
 
-      {/* Transaction History */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
         <h3 className="text-base font-bold text-slate-900 mb-4">Recent Wallet Activity</h3>
-        <div className="divide-y divide-slate-100">
-          {wallet?.recentTransactions?.map((tx) => (
-            <div key={tx.id} className="py-3.5 flex items-center justify-between text-sm">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    tx.type === 'CREDIT' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {tx.type === 'CREDIT' ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+        {!wallet?.recentTransactions || wallet.recentTransactions.length === 0 ? (
+          <p className="text-sm text-slate-500 py-4 text-center">No wallet transactions yet.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {wallet.recentTransactions.map((tx) => {
+              const isCredit = tx.type === 'CREDIT' || tx.type === 'REFUND'
+              return (
+                <div key={tx.id} className="py-3.5 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center ${isCredit ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
+                      {isCredit ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900">{tx.description}</div>
+                      <div className="text-xs text-slate-400">{formatDate(tx.createdAt)}</div>
+                    </div>
+                  </div>
+                  <div className={`text-sm font-bold ${isCredit ? 'text-emerald-600' : 'text-slate-900'}`}>
+                    {isCredit ? '+' : '-'}{formatCurrency(tx.amount)}
+                  </div>
                 </div>
-                <div>
-                  <div className="font-semibold text-slate-800">{tx.description}</div>
-                  <div className="text-xs text-slate-400">{formatDate(tx.createdAt)}</div>
-                </div>
-              </div>
-              <div className={`font-black ${tx.type === 'CREDIT' ? 'text-emerald-600' : 'text-slate-900'}`}>
-                {tx.type === 'CREDIT' ? '+' : '-'}{formatCurrency(tx.amount)}
-              </div>
-            </div>
-          ))}
-        </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )
 }
-

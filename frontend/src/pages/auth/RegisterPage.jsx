@@ -24,7 +24,12 @@ export default function RegisterPage() {
     setError('')
     setLoading(true)
     try {
-      const data = await authApi.register(formData)
+      const payload = {
+        ...formData,
+        email: formData.email.trim(),
+        phoneNumber: formData.phoneNumber.replace(/[\s\-()]/g, ''),
+      }
+      const data = await authApi.register(payload)
       login(
         {
           id: data.user_id,
@@ -35,9 +40,11 @@ export default function RegisterPage() {
         },
         data.access_token
       )
-      navigate('/map')
+      navigate(data.role === 'OPERATOR' ? '/dashboard/operator' : '/map')
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.')
+      const resData = err.response?.data
+      const fieldErrors = resData?.errors ? Object.values(resData.errors).join(' ') : ''
+      setError(fieldErrors || resData?.detail || resData?.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -90,18 +97,23 @@ export default function RegisterPage() {
               label="Phone Number"
               type="tel"
               required
-              placeholder="+91 9876543210"
+              placeholder="+919876543210"
               value={formData.phoneNumber}
               onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
             />
 
-            <Input
-              label="Password"
-              type="password"
-              required
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            />
+            <div>
+              <Input
+                label="Password"
+                type="password"
+                required
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Min 8 chars with uppercase, lowercase, number, and special char (@$!%*?&)
+              </p>
+            </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">

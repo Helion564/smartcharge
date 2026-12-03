@@ -5,16 +5,16 @@ export const bookingApi = {
     api.post('/api/v1/bookings', data).then((r) => r.data),
 
   getMyBookings: (params = {}) =>
-    api.get('/api/v1/bookings', { params }).then((r) => r.data),
+    api.get('/api/v1/bookings/my', { params }).then((r) => r.data),
 
   getBooking: (bookingId) =>
     api.get(`/api/v1/bookings/${bookingId}`).then((r) => r.data),
 
-  cancelBooking: (bookingId, reason) =>
+  cancelBooking: (bookingId, reason = 'Cancelled by user') =>
     api
-      .post(`/api/v1/bookings/${bookingId}/cancel`, { reason })
+      .put(`/api/v1/bookings/${bookingId}/cancel`, { reason })
       .then((r) => r.data),
 
-  checkIn: (bookingId) =>
-    api.post(`/api/v1/bookings/${bookingId}/check-in`).then((r) => r.data),
+  getStationBookings: (stationId, params = {}) =>
+    api.get(`/api/v1/bookings/station/${stationId}`, { params }).then((r) => r.data),
 }

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smartcharge-config
+  namespace: smartcharge
+data:
+  POSTGRES_USER: "smartcharge"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  REDIS_URL: "redis://redis:6379"
+  EUREKA_SERVER_URL: "http://eureka-server:8761/eureka/"
+  OCM_API_KEY: "test-api-key"
+  JWT_EXPIRATION: "86400000"
+  BOOKING_SERVICE_URL: "http://booking-service:8083"
+  SESSION_SERVICE_URL: "http://charging-session-service:8084"
+  STATION_SERVICE_URL: "http://station-service:8082"
+  ENERGY_SERVICE_URL: "http://energy-optimization-service:8087"

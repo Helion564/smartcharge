@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Zap } from 'lucide-react'
+import { ArrowLeft, AlertCircle } from 'lucide-react'
 import { bookingApi } from '../../api/bookingApi'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import { Badge, LoadingSpinner, Button } from '../../components/ui'
@@ -9,28 +9,34 @@ export default function BookingDetailPage() {
   const { bookingId } = useParams()
   const [booking, setBooking] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
+    setLoading(true)
     bookingApi.getBooking(bookingId)
       .then((data) => setBooking(data))
-      .catch(() => {
-        setBooking({
-          id: bookingId,
-          stationName: 'Tata Power EZ Charge - BKC Hub',
-          startTime: new Date().toISOString(),
-          endTime: new Date(Date.now() + 3600000).toISOString(),
-          status: 'CONFIRMED',
-          estimatedEnergyKwh: 25.0,
-          estimatedCost: 412.50,
-          vehicleModel: 'Tata Nexon EV',
-          vehicleRegistration: 'MH02-DW-1234',
-        })
+      .catch((err) => {
+        setError(err.response?.data?.detail || err.response?.data?.message || 'Booking not found.')
       })
       .finally(() => setLoading(false))
   }, [bookingId])
 
   if (loading) return <LoadingSpinner size="lg" />
-  if (!booking) return <div className="p-8 text-center">Booking not found.</div>
+  if (error || !booking) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-12 text-center space-y-4">
+        <div className="inline-flex items-center gap-2 text-red-600 font-semibold">
+          <AlertCircle className="w-5 h-5" />
+          <span>{error || 'Booking not found.'}</span>
+        </div>
+        <div>
+          <Link to="/bookings">
+            <Button variant="outline">Back to My Bookings</Button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
@@ -44,17 +50,21 @@ export default function BookingDetailPage() {
             <h1 className="text-xl font-black text-slate-900">Reservation Pass</h1>
             <p className="text-xs text-slate-500 mt-0.5">Booking Ref: {booking.id}</p>
           </div>
-          <Badge variant="success">{booking.status}</Badge>
+          <Badge variant={booking.status === 'CONFIRMED' ? 'success' : 'neutral'}>{booking.status}</Badge>
         </div>
 
         <div className="space-y-4 text-sm">
           <div className="flex justify-between py-2 border-b border-slate-50">
             <span className="text-slate-500">Charging Station</span>
-            <span className="font-bold text-slate-800">{booking.stationName}</span>
+            <span className="font-bold text-slate-800">{booking.stationName || booking.stationId}</span>
           </div>
           <div className="flex justify-between py-2 border-b border-slate-50">
             <span className="text-slate-500">Start Time</span>
             <span className="font-medium text-slate-800">{formatDate(booking.startTime)}</span>
+          </div>
+          <div className="flex justify-between py-2 border-b border-slate-50">
+            <span className="text-slate-500">End Time</span>
+            <span className="font-medium text-slate-800">{formatDate(booking.endTime)}</span>
           </div>
           <div className="flex justify-between py-2 border-b border-slate-50">
             <span className="text-slate-500">EV Details</span>
@@ -73,4 +83,3 @@ export default function BookingDetailPage() {
     </div>
   )
 }
-

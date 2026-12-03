@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  namespace: smartcharge
+  labels:
+    app: payment-service
+    tier: service
+spec:
+  ports:
+    - port: 8085
+      targetPort: 8085
+      name: http
+  selector:
+    app: payment-service
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: smartcharge
+  labels:
+    app: payment-service
+    tier: service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+        tier: service
+    spec:
+      containers:
+        - name: payment-service
+          image: smartcharge-payment-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+              name: http
+          env:
+            - name: DB_HOST
+              value: "payment-db"
+            - name: DB_NAME
+              value: "payment_db"
+            - name: DB_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: POSTGRES_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smartcharge-secret
+                  key: POSTGRES_PASSWORD
+            - name: EUREKA_SERVER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: EUREKA_SERVER_URL
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: smartcharge-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 768Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8085
+            initialDelaySeconds: 70
+            periodSeconds: 15
+            timeoutSeconds: 5

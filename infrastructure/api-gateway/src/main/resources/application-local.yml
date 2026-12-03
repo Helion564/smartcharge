@@ -1,0 +1,40 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/v1/auth/**, /api/v1/users/**
+        - id: station-service
+          uri: lb://station-service
+          predicates:
+            - Path=/api/v1/stations/**
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/v1/bookings/**
+        - id: charging-session-service
+          uri: lb://charging-session-service
+          predicates:
+            - Path=/api/v1/sessions/**
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/v1/payments/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/v1/notifications/**
+        - id: energy-service
+          uri: http://localhost:8087
+          predicates:
+            - Path=/api/v1/energy/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+jwt:
+  secret: smartcharge-super-secret-jwt-key-2024-minimum-256-bits-long-key-here

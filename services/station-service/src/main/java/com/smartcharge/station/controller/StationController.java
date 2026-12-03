@@ -85,9 +85,22 @@ public class StationController {
         return ResponseEntity.ok(ocmImportService.importIndiaStations(maxResults));
     }
 
+    @GetMapping("/my")
+    public ResponseEntity<List<StationResponse>> getMyStations(
+            @RequestHeader(value = "X-User-Id", defaultValue = "") String userId) {
+        return ResponseEntity.ok(stationService.getStationsByOperator(userId));
+    }
+
     @GetMapping("/operator/{operatorId}")
     public ResponseEntity<List<StationResponse>> getStationsByOperator(@PathVariable String operatorId) {
         return ResponseEntity.ok(stationService.getStationsByOperator(operatorId));
+    }
+
+    @GetMapping("/{stationId}/connectors/{connectorId}")
+    public ResponseEntity<java.util.Map<String, Object>> getConnectorInfo(
+            @PathVariable UUID stationId,
+            @PathVariable UUID connectorId) {
+        return ResponseEntity.ok(stationService.getConnectorInfo(stationId, connectorId));
     }
 }
 
